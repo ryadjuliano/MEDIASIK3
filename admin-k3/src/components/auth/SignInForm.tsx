@@ -1,45 +1,35 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom"; // gunakan react-router-dom v6+
-import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "../../icons";
+import { useNavigate } from "react-router";
+import { EyeCloseIcon, EyeIcon } from "../../icons";
 import Label from "../form/Label";
 import Input from "../form/input/InputField";
-import Checkbox from "../form/input/Checkbox";
 import Button from "../ui/button/Button";
+import { useAuth } from "../../context/AuthContext";
 
 export default function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
-  const [isChecked, setIsChecked] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSignIn = async (e) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
     try {
-      // const response = await fetch("https://yourapi.com/login", {
-      //   method: "POST",
-      //   headers: {
-      //     "Content-Type": "application/json",
-      //   },
-      //   body: JSON.stringify({ email, password }),
-      // });
-
-      // if (!response.ok) {
-      //   throw new Error("Login failed");
-      // }
-
-      // const data = await response.json();
-
-      // // Simpan token kalau perlu
-      // if (data.token) {
-      //   localStorage.setItem("token", data.token);
-      // }
-
-      // Redirect ke halaman home
+      await login(email, password);
       navigate("/home");
-    } catch (error) {
-      console.error("Login error:", error);
-      alert("Login failed. Please check your email and password.");
+    } catch (err: unknown) {
+      const message =
+        typeof err === "object" && err !== null && "message" in err
+          ? String((err as { message: unknown }).message)
+          : "Login gagal";
+      setError(message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -49,25 +39,41 @@ export default function SignInForm() {
       <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
         <div>
           <div className="mb-5 sm:mb-8">
+            <img
+              src="/images/logo/logo-icon.png"
+              alt="MediasiK3"
+              width={56}
+              height={56}
+              className="mb-4"
+            />
             <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
-              Sign In
+              Masuk
             </h1>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Enter your email and password to sign in!
+              MediasiK3 Admin Panel — Super Admin, HSE, & Disnaker
             </p>
           </div>
+          {error && (
+            <div className="mb-4 rounded-lg border border-error-200 bg-error-50 px-4 py-3 text-sm text-error-600 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400">
+              {error}
+            </div>
+          )}
           <form onSubmit={handleSignIn}>
             <div className="space-y-6">
               <div>
-                <Label>Email <span className="text-error-500">*</span></Label>
+                <Label>
+                  Email <span className="text-error-500">*</span>
+                </Label>
                 <Input
-                  placeholder="info@gmail.com"
+                  placeholder="info@mediasik3.dev"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
               <div>
-                <Label>Password <span className="text-error-500">*</span></Label>
+                <Label>
+                  Password <span className="text-error-500">*</span>
+                </Label>
                 <div className="relative">
                   <Input
                     type={showPassword ? "text" : "password"}
@@ -87,17 +93,9 @@ export default function SignInForm() {
                   </span>
                 </div>
               </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Checkbox checked={isChecked} onChange={setIsChecked} />
-                  <span className="block font-normal text-gray-700 text-theme-sm dark:text-gray-400">
-                    Keep me logged in
-                  </span>
-                </div>
-              </div>
               <div>
-                <Button type="submit" className="w-full" size="sm">
-                  Sign in
+                <Button className="w-full" size="sm" disabled={isSubmitting}>
+                  {isSubmitting ? "Memproses..." : "Sign in"}
                 </Button>
               </div>
             </div>

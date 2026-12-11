@@ -1,0 +1,8 @@
+node_modules/
+uploads/
+*.log
+firebase-service-account.json
+*firebase-adminsdk*.json
+.env
+.env.local
+.vercel

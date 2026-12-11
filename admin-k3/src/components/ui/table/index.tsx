@@ -22,6 +22,7 @@ interface TableBodyProps {
 interface TableRowProps {
   children: ReactNode; // Cells (th or td)
   className?: string; // Optional className for styling
+  id?: string; // Optional id, e.g. for scroll-to-row deep links
 }
 
 // Props for TableCell
@@ -47,8 +48,12 @@ const TableBody: React.FC<TableBodyProps> = ({ children, className }) => {
 };
 
 // TableRow Component
-const TableRow: React.FC<TableRowProps> = ({ children, className }) => {
-  return <tr className={className}>{children}</tr>;
+const TableRow: React.FC<TableRowProps> = ({ children, className, id }) => {
+  return (
+    <tr id={id} className={className}>
+      {children}
+    </tr>
+  );
 };
 
 // TableCell Component

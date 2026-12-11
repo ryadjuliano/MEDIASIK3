@@ -1,68 +1,67 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router";
 import SignIn from "./pages/AuthPages/SignIn";
-import SignUp from "./pages/AuthPages/SignUp";
 import NotFound from "./pages/OtherPage/NotFound";
 import UserProfiles from "./pages/UserProfiles";
-import Videos from "./pages/UiElements/Videos";
-import Images from "./pages/UiElements/Images";
-import Alerts from "./pages/UiElements/Alerts";
-import Badges from "./pages/UiElements/Badges";
-import Avatars from "./pages/UiElements/Avatars";
-import Buttons from "./pages/UiElements/Buttons";
-import LineChart from "./pages/Charts/LineChart";
-import BarChart from "./pages/Charts/BarChart";
-import Calendar from "./pages/Calendar";
-import BasicTables from "./pages/Tables/BasicTables";
-import Users from "./pages/Masters/Users";
-import FormElements from "./pages/Forms/FormElements";
-import Blank from "./pages/Blank";
 import AppLayout from "./layout/AppLayout";
 import { ScrollToTop } from "./components/common/ScrollToTop";
 import Home from "./pages/Dashboard/Home";
+import Informations from "./pages/Content/Information";
+import UserManagement from "./pages/Users/UserManagement";
+import CompanyManagement from "./pages/Companies/CompanyManagement";
+import SosMonitoring from "./pages/Sos/SosMonitoring";
+import AttendanceMonitoring from "./pages/Attendance/AttendanceMonitoring";
+import IncidentManagement from "./pages/Incidents/IncidentManagement";
+import BriefingManagement from "./pages/Briefings/BriefingManagement";
+import RegulationManagement from "./pages/Regulations/RegulationManagement";
+import ProductManagement from "./pages/Products/ProductManagement";
+import TransactionManagement from "./pages/Transactions/TransactionManagement";
+import ChatMonitoring from "./pages/Chats/ChatMonitoring";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+import { AuthProvider } from "./context/AuthContext";
+import { ROLES } from "./constants/roles";
 
 export default function App() {
   return (
-    <>
+    <AuthProvider>
       <Router>
         <ScrollToTop />
         <Routes>
-          {/* Dashboard Layout */}
-          <Route element={<AppLayout />}>
-            <Route  path="/home" element={<Home />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppLayout />}>
+              <Route path="/home" element={<Home />} />
+              <Route path="/profile" element={<UserProfiles />} />
 
-            {/* Others Page */}
-            <Route path="/profile" element={<UserProfiles />} />
-            <Route path="/calendar" element={<Calendar />} />
-            <Route path="/blank" element={<Blank />} />
+              <Route element={<ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN]} />}>
+                <Route path="/kenalan-yuk" element={<Informations />} />
+                <Route path="/products" element={<ProductManagement />} />
+                <Route path="/transactions" element={<TransactionManagement />} />
+                <Route path="/chats" element={<ChatMonitoring />} />
+              </Route>
 
-            {/* Forms */}
-            <Route path="/form-elements" element={<FormElements />} />
+              <Route element={<ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HSE]} />}>
+                <Route path="/users" element={<UserManagement />} />
+                <Route path="/companies" element={<CompanyManagement />} />
+                <Route path="/sos" element={<SosMonitoring />} />
+                <Route path="/attendance" element={<AttendanceMonitoring />} />
+                <Route path="/briefings" element={<BriefingManagement />} />
+              </Route>
 
-            {/* Tables */}
-            <Route path="/basic-tables" element={<BasicTables />} />
-            <Route path="/users" element={<Users />} />
+              <Route
+                element={<ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HSE, ROLES.DISNAKER]} />}
+              >
+                <Route path="/incidents" element={<IncidentManagement />} />
+              </Route>
 
-            {/* Ui Elements */}
-            <Route path="/alerts" element={<Alerts />} />
-            <Route path="/avatars" element={<Avatars />} />
-            <Route path="/badge" element={<Badges />} />
-            <Route path="/buttons" element={<Buttons />} />
-            <Route path="/images" element={<Images />} />
-            <Route path="/videos" element={<Videos />} />
-
-            {/* Charts */}
-            <Route path="/line-chart" element={<LineChart />} />
-            <Route path="/bar-chart" element={<BarChart />} />
+              <Route element={<ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.DISNAKER]} />}>
+                <Route path="/regulations" element={<RegulationManagement />} />
+              </Route>
+            </Route>
           </Route>
 
-          {/* Auth Layout */}
           <Route index path="/" element={<SignIn />} />
-          <Route path="/signup" element={<SignUp />} />
-
-          {/* Fallback Route */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Router>
-    </>
+    </AuthProvider>
   );
 }
