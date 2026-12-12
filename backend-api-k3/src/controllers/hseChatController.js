@@ -2,18 +2,20 @@ const db = require('../config/db');
 const { sendPushToUsers } = require('../utils/pushNotifications');
 const { q, chatIdFor, findOrCreateConversation, resolveChatId } = require('../utils/hseChat');
 
-const OPPOSITE_ROLE = { welder: 'hse', hse: 'welder' };
+// Who each role may chat with. Thread chatId is always "<welderId>_<otherId>",
+// where the other side is an HSE officer or a family member.
+const CONTACT_ROLES = { welder: ['hse', 'family'], hse: ['welder'], family: ['welder'] };
 
 // GET /hse-chat/contacts — welder sees HSE officers, HSE sees welders. Either
 // side can start a new thread with anyone from this list.
 exports.getContacts = async (req, res) => {
-  const targetRole = OPPOSITE_ROLE[req.user.role];
-  if (!targetRole) return res.status(403).json({ message: 'Role tidak didukung untuk chat ini' });
+  const targetRoles = CONTACT_ROLES[req.user.role];
+  if (!targetRoles) return res.status(403).json({ message: 'Role tidak didukung untuk chat ini' });
 
   try {
     const rows = await q(
-      "SELECT id, name FROM tbl_users WHERE role = ? AND account_status = 'active' ORDER BY name ASC",
-      [targetRole],
+      "SELECT id, name, role FROM tbl_users WHERE role IN (?) AND account_status = 'active' ORDER BY name ASC",
+      [targetRoles],
     );
     res.json({ items: rows });
   } catch (err) {
@@ -25,29 +27,30 @@ exports.getContacts = async (req, res) => {
 // GET /hse-chat/threads — every chat thread the current user is part of.
 exports.getThreads = async (req, res) => {
   const role = req.user.role;
-  const targetRole = OPPOSITE_ROLE[role];
-  if (!targetRole) return res.status(403).json({ message: 'Role tidak didukung untuk chat ini' });
+  const targetRoles = CONTACT_ROLES[role];
+  if (!targetRoles) return res.status(403).json({ message: 'Role tidak didukung untuk chat ini' });
 
   try {
     const rows = await q(
-      `SELECT other.id AS other_id, other.name AS other_name,
+      `SELECT other.id AS other_id, other.name AS other_name, other.role AS other_role,
               lm.message_text AS last_message, lm.created_at AS last_message_at
        FROM tbl_conversations c
        JOIN tbl_conversation_members mine ON mine.conversation_id = c.id AND mine.user_id = ?
        JOIN tbl_conversation_members om ON om.conversation_id = c.id AND om.user_id != ?
-       JOIN tbl_users other ON other.id = om.user_id AND other.role = ?
+       JOIN tbl_users other ON other.id = om.user_id AND other.role IN (?)
        LEFT JOIN LATERAL (
          SELECT message_text, created_at FROM tbl_messages
          WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1
        ) lm ON true
        WHERE c.conversation_type = 'direct'
        ORDER BY lm.created_at DESC NULLS LAST`,
-      [req.user.id, req.user.id, targetRole],
+      [req.user.id, req.user.id, targetRoles],
     );
 
     const items = rows.map((r) => ({
       chatId: role === 'welder' ? chatIdFor(req.user.id, r.other_id) : chatIdFor(r.other_id, req.user.id),
       otherUserId: r.other_id,
+      otherUserRole: r.other_role,
       otherUserName: r.other_name,
       lastMessage: r.last_message || null,
       lastMessageAt: r.last_message_at || null,
@@ -64,22 +67,22 @@ exports.getThreads = async (req, res) => {
 // contact, returns its chatId so the client can navigate straight to it.
 exports.startThread = async (req, res) => {
   const role = req.user.role;
-  const targetRole = OPPOSITE_ROLE[role];
-  if (!targetRole) return res.status(403).json({ message: 'Role tidak didukung untuk chat ini' });
+  const targetRoles = CONTACT_ROLES[role];
+  if (!targetRoles) return res.status(403).json({ message: 'Role tidak didukung untuk chat ini' });
 
   const otherUserId = Number(req.params.otherUserId);
 
   try {
     const [otherUser] = await q('SELECT id, name, role FROM tbl_users WHERE id = ?', [otherUserId]);
-    if (!otherUser || otherUser.role !== targetRole) {
+    if (!otherUser || !targetRoles.includes(otherUser.role)) {
       return res.status(404).json({ message: 'Pengguna tidak ditemukan' });
     }
 
     const welderId = role === 'welder' ? req.user.id : otherUserId;
-    const hseId = role === 'welder' ? otherUserId : req.user.id;
-    await findOrCreateConversation(welderId, hseId);
+    const otherSideId = role === 'welder' ? otherUserId : req.user.id;
+    await findOrCreateConversation(welderId, otherSideId);
 
-    res.json({ chatId: chatIdFor(welderId, hseId) });
+    res.json({ chatId: chatIdFor(welderId, otherSideId) });
   } catch (err) {
     console.error('startThread error:', err);
     res.status(500).json({ message: 'Server error', error: err.message });
@@ -127,7 +130,7 @@ exports.sendMessage = async (req, res) => {
   if (!text?.trim()) return res.status(400).json({ message: 'text is required' });
 
   try {
-    if (!OPPOSITE_ROLE[req.user.role]) {
+    if (!CONTACT_ROLES[req.user.role]) {
       return res.status(403).json({ message: 'Role tidak didukung untuk chat ini' });
     }
 

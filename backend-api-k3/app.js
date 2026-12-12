@@ -50,6 +50,9 @@ app.use("/quizzes", quizRoutes);
 const chatRoutes = require("./src/routes/chat");
 app.use("/chat", chatRoutes);
 
+const chatTemplateRoutes = require("./src/routes/chatTemplates");
+app.use("/chat-templates", chatTemplateRoutes);
+
 const marketplaceRoutes = require("./src/routes/marketplace");
 app.use("/marketplace", marketplaceRoutes);
 

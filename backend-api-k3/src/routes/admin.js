@@ -17,6 +17,12 @@ const {
   getChatThreadMessages,
   getRecentActivity,
 } = require('../controllers/adminController');
+const {
+  getAllTemplates,
+  createTemplate,
+  updateTemplate,
+  deleteTemplate,
+} = require('../controllers/chatTemplateController');
 const { getCompanies, createCompany } = require('../controllers/companyController');
 
 router.use(protect);
@@ -36,5 +42,9 @@ router.get('/orders', requireRole('super_admin'), getAllOrders);
 router.put('/orders/:id/status', requireRole('super_admin'), updateOrderStatus);
 router.get('/chats', requireRole('super_admin'), getAllChatThreads);
 router.get('/chats/:chatId/messages', requireRole('super_admin'), getChatThreadMessages);
+router.get('/chat-templates', requireRole('super_admin'), getAllTemplates);
+router.post('/chat-templates', requireRole('super_admin'), createTemplate);
+router.put('/chat-templates/:id', requireRole('super_admin'), updateTemplate);
+router.delete('/chat-templates/:id', requireRole('super_admin'), deleteTemplate);
 
 module.exports = router;

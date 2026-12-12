@@ -435,7 +435,7 @@ exports.getAllChatThreads = async (req, res) => {
        JOIN tbl_conversation_members mw ON mw.conversation_id = c.id
        JOIN tbl_users w ON w.id = mw.user_id AND w.role = 'welder'
        JOIN tbl_conversation_members mh ON mh.conversation_id = c.id
-       JOIN tbl_users h ON h.id = mh.user_id AND h.role = 'hse'
+       JOIN tbl_users h ON h.id = mh.user_id AND h.role IN ('hse', 'family')
        LEFT JOIN LATERAL (
          SELECT message_text, created_at FROM tbl_messages
          WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1
